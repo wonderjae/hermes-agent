@@ -1,7 +1,10 @@
 import './plan-limit.css'
 
-import { useEffect } from 'react'
+import { useCallback, useEffect } from 'react'
+import { useInRouterContext, useNavigate } from 'react-router'
 
+import { requestModelMenuToggle } from '@/app/chat/composer/focus'
+import { SETTINGS_ROUTE } from '@/app/routes'
 import { useFreePlanLimitCard, useFreePlanLimitStrip } from '@/components/assistant-ui/thread/use-free-plan-limit'
 import { composerFill, composerSurfaceRing } from '@/components/chat/composer-dock'
 import { usePaneVisible } from '@/components/pane-shell/pane-visibility'
@@ -9,9 +12,8 @@ import { Button } from '@/components/ui/button'
 import { SquareAlertIcon } from '@/components/ui/square-alert'
 import { useI18n } from '@/i18n'
 import type { ErrorSurface } from '@/lib/error-surface'
-import { ExternalLink } from '@/lib/external-link'
-import { freePlanPlansUrl, recordFreePlanLimitShown, recordFreePlanPlansClick } from '@/lib/free-plan-upgrade'
-import { CreditCard, ExternalLink as ExternalLinkGlyph } from '@/lib/icons'
+import { recordFreePlanLimitShown, recordFreePlanPlansClick } from '@/lib/free-plan-upgrade'
+import { CreditCard } from '@/lib/icons'
 import { fmtClock } from '@/lib/time'
 import { cn } from '@/lib/utils'
 
@@ -21,41 +23,52 @@ function resetClock(surface: ErrorSurface): string | null {
   return date && Number.isFinite(date.getTime()) ? fmtClock.format(date) : null
 }
 
-interface ViewPlansLinkProps {
+interface OwnModelButtonProps {
   checkActiveOwner: () => boolean
   strip?: boolean
-  surface: ErrorSurface
 }
 
-function ViewPlansLink({ checkActiveOwner, strip, surface }: ViewPlansLinkProps) {
-  const { t } = useI18n()
+function OwnModelButton(props: OwnModelButtonProps) {
+  // Embedded panes render threads without a router. Hooks cannot be conditional,
+  // so the navigate() call lives in the child that only mounts inside one.
+  if (!useInRouterContext()) {
+    return <OwnModelAction {...props} navigate={null} />
+  }
 
-  const recordClick = () => {
+  return <OwnModelInRouter {...props} />
+}
+
+function OwnModelInRouter(props: OwnModelButtonProps) {
+  const navigate = useNavigate()
+
+  return <OwnModelAction {...props} navigate={navigate} />
+}
+
+function OwnModelAction({
+  checkActiveOwner,
+  navigate,
+  strip
+}: OwnModelButtonProps & { navigate: ((to: string) => unknown) | null }) {
+  const { t } = useI18n()
+  const open = useCallback(() => {
     if (checkActiveOwner()) {
       recordFreePlanPlansClick()
     }
-  }
+
+    if (!requestModelMenuToggle() && navigate) {
+      void navigate(`${SETTINGS_ROUTE}?tab=config:model`)
+    }
+  }, [checkActiveOwner, navigate])
 
   return (
     <Button
-      asChild
       className={strip ? 'free-plan-limit-link text-sm' : 'free-plan-limit-primary'}
+      onClick={open}
       size={strip ? 'inline' : 'sm'}
+      type="button"
       variant={strip ? 'link' : 'default'}
     >
-      <ExternalLink
-        href={freePlanPlansUrl(surface)}
-        native
-        onAuxClickCapture={event => {
-          if (event.button === 1) {
-            recordClick()
-          }
-        }}
-        onClick={recordClick}
-      >
-        {t.freePlanLimit.viewPlans}
-        {strip && <ExternalLinkGlyph aria-hidden className="size-4" />}
-      </ExternalLink>
+      {t.freePlanLimit.viewPlans}
     </Button>
   )
 }
@@ -109,7 +122,7 @@ export function FreePlanLimitCard({ surface }: { surface: ErrorSurface }) {
       {blocked && (
         <div className="aui-error-card-row">
           <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5">
-            <ViewPlansLink checkActiveOwner={checkActiveOwner} surface={surface} />
+            <OwnModelButton checkActiveOwner={checkActiveOwner} />
             {phase === 'queued' && time ? (
               <span className="font-medium text-(--ui-text-secondary)">
                 <span role="status">{copy.sendsAt(time)}</span>
@@ -163,7 +176,7 @@ export function FreePlanLimitStrip({ sessionId }: { sessionId: string | null }) 
         <CreditCard aria-hidden className="size-4 shrink-0 text-(--ui-text-secondary)" />
         <span>{t.freePlanLimit.status(resetClock(limit.surface))}</span>
       </span>
-      <ViewPlansLink checkActiveOwner={limit.checkActiveOwner} strip surface={limit.surface} />
+      <OwnModelButton checkActiveOwner={limit.checkActiveOwner} strip />
     </div>
   )
 }

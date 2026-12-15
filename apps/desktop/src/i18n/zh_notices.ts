@@ -36,9 +36,9 @@ export const zhNotices = {
     title: '您的免费额度已用尽',
     body: time =>
       (time ? `您的免费额度将于 ${time} 重置。` : '') +
-      '付费套餐每月 20 美元起，包含适用于所有模型的使用额度，还可让 Hermes 在云端运行。即使您关闭电脑，Hermes 也能继续工作。',
+      'Nous 服务器的免费额度本身没有变化。请改用您自己的 API 密钥或本地模型继续。',
     status: time => (time ? `免费额度已用尽 · ${time} 重置` : '免费额度已用尽'),
-    viewPlans: '查看套餐',
+    viewPlans: '使用自己的模型',
     sendWhenResets: '额度重置后发送',
     sendsAt: time => `将于 ${time} 发送`,
     welcomeBack: '欢迎回来！要我发送您上一条消息吗？',

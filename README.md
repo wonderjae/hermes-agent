@@ -56,6 +56,24 @@ for Windows archive in Hermes' tool store. It does not replace your system Git.
 See [installation methods](https://hermes-agent.nousresearch.com/docs/getting-started/installation)
 for the separate MSIX/App Installer package and its update ownership.
 
+If `hermes` is not recognized after setup, open a new terminal. The command is
+published under `%LOCALAPPDATA%\hermes\bin`. A zip of this source has no `.git`;
+double-click `activate.cmd` in the extracted folder (it bypasses the execution
+policy and loads `activate.ps1`). An MSIX install that fails with `0x80070490`
+means a package was not found. Run `scripts\windows\msix-diagnose.ps1` and use
+`scripts\install.ps1` instead.
+
+To build the optional `hermes.exe` shim (it runs `python -m hermes_cli.main`;
+it does not freeze Python):
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\windows\build-hermes-exe.ps1
+```
+
+The file lands in `dist\windows\hermes.exe`. GitHub Actions on `windows-latest`
+uploads the same shim. `hermes setup grok` and `hermes grok status` look for
+the Grok Build CLI (`grok`, then `cursor-agent`). Sign in with `grok login`.
+
 > **Android / Termux:** A signed APT repository is available for aarch64 devices, with a `stable` channel (tagged releases) and a prerelease `canary` channel. The package includes Python, Node.js, and the TUI. Use the [Termux guide](https://hermes-agent.nousresearch.com/docs/getting-started/termux), not the desktop/server installer script.
 >
 > **Windows:** Native Windows is fully supported — the PowerShell one-liner above installs everything. If you'd rather use WSL2, the Linux command works there too. Native Windows install lives under `%LOCALAPPDATA%\hermes`; WSL2 installs under `~/.hermes` as on Linux.

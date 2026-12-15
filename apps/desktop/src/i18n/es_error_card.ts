@@ -10,7 +10,7 @@ export const esErrorCard: Pick<ThreadCopy, 'errorLayerBodies' | 'errorLayers' | 
   errorChooseCompressionModel: 'Elegir modelo de compresión',
   errorDataPolicyFreeModel: {
     title: 'Los modelos gratuitos no pueden leer este chat',
-    body: 'Este chat contiene un resultado de una app conectada, y los modelos gratuitos pueden entrenarse con tus datos. Mejora tu plan para usar un modelo que no lo haga, o empieza un chat nuevo sin ese resultado.'
+    body: 'Este chat contiene un resultado de una app conectada, y los modelos gratuitos pueden entrenarse con tus datos. Elige un modelo que use tu propia clave, o empieza un chat nuevo sin ese resultado.'
   },
   errorLayers: {
     auth: 'Problema de inicio de sesión',

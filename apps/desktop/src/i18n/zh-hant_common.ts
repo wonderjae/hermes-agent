@@ -48,9 +48,9 @@ export const zhHantCommon = {
     title: '您的免費額度已用盡',
     body: time =>
       (time ? `您的免費額度將於 ${time} 重設。` : '') +
-      '付費方案每月 20 美元起，內含適用於所有模型的使用額度，也能讓 Hermes 在雲端執行。即使您關閉電腦，Hermes 也會繼續工作。',
+      'Nous 伺服器的免費額度本身沒有改變。請改用您自己的 API 金鑰或本機模型繼續。',
     status: time => (time ? `免費額度已用盡 · ${time} 重設` : '免費額度已用盡'),
-    viewPlans: '查看方案',
+    viewPlans: '使用自己的模型',
     sendWhenResets: '額度重設後傳送',
     sendsAt: time => `將於 ${time} 傳送`,
     welcomeBack: '歡迎回來！要我傳送您上一則訊息嗎？',

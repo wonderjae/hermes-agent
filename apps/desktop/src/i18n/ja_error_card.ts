@@ -13,7 +13,7 @@ export const jaErrorCard: Pick<ThreadCopy, keyof DataPolicyErrorCopy> & {
   errorChooseCompressionModel: '圧縮モデルを選ぶ',
   errorDataPolicyFreeModel: {
     title: '無料モデルはこのチャットを読めません',
-    body: 'このチャットには接続済みアプリの結果が含まれており、無料モデルはあなたのデータで学習する可能性があります。アップグレードして学習しないモデルを使うか、その結果を含まない新しいチャットを開始してください。'
+    body: 'このチャットには接続済みアプリの結果が含まれており、無料モデルはあなたのデータで学習する可能性があります。自分のキーを使うモデルを選ぶか、その結果を含まない新しいチャットを開始してください。'
   },
   errorLayers: {
     auth: '認証エラー',

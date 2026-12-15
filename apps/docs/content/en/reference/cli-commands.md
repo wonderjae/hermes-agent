@@ -426,10 +426,10 @@ the full guide, supported languages, and configuration knobs.
 ## `hermes setup`
 
 ```bash
-hermes setup [model|tts|terminal|gateway|tools|agent] [--non-interactive] [--reset] [--quick] [--reconfigure] [--portal]
+hermes setup [model|grok|tts|terminal|gateway|tools|agent] [--non-interactive] [--reset] [--quick] [--reconfigure] [--portal]
 ```
 
-**Easiest path:** `hermes setup --portal` — OAuth into Nous Portal and opt into the [Tool Gateway](../user-guide/features/tool-gateway.mdx) in one shot.
+**Own provider:** `hermes model` picks an API key or a local model. `hermes setup grok` shows the Grok Build CLI (`grok`, or the older `cursor-agent`) and how to delegate a coding task. Default permission mode is `dontAsk`. `hermes setup --portal` stays available when you already subscribe to Nous Portal and want the [Tool Gateway](../user-guide/features/tool-gateway.mdx).
 
 **First run:** launches the first-time wizard.
 

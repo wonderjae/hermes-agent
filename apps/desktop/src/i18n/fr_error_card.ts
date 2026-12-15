@@ -10,7 +10,7 @@ export const frErrorCard: Pick<ThreadCopy, 'errorLayerBodies' | 'errorLayers' | 
   errorChooseCompressionModel: 'Choisir le modèle de compression',
   errorDataPolicyFreeModel: {
     title: 'Les modèles gratuits ne peuvent pas lire cette conversation',
-    body: 'Cette conversation contient un résultat provenant d’une application connectée, et les modèles gratuits peuvent s’entraîner sur vos données. Passez à une offre supérieure pour utiliser un modèle qui ne le fait pas, ou démarrez une nouvelle conversation sans ce résultat.'
+    body: 'Cette conversation contient un résultat provenant d’une application connectée, et les modèles gratuits peuvent s’entraîner sur vos données. Choisissez un modèle qui utilise votre propre clé, ou démarrez une nouvelle conversation sans ce résultat.'
   },
   errorLayers: {
     auth: "Erreur d'authentification",

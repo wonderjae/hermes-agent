@@ -140,9 +140,9 @@ def _claim_free_tier(config: dict) -> None:
         print_success(f"Free tier ready: {anon_auth.GUEST_MODEL}. No account or API key needed.")
         return
     print_warning(reason)
-    rest = [key for key, _label in _POWER_ROWS[2:]]
-    pick = prompt_choice("Set up a model another way:", [label for _key, label in _POWER_ROWS[2:]], 0)
-    _POWER_FLOWS[rest[pick]](config)
+    rest = [(key, label) for key, label in _POWER_ROWS if key not in {"imported", "free"}]
+    pick = prompt_choice("Set up a model another way:", [label for _key, label in rest], 0)
+    _POWER_FLOWS[rest[pick][0]](config)
 
 
 def _own_provider(config: dict) -> None:
@@ -156,9 +156,9 @@ def _own_provider(config: dict) -> None:
 # offered only when they can work (``first_run_power_rows``).
 _POWER_ROWS: tuple[tuple[str, str], ...] = (
     ("imported", "Keep my imported model ({label})"),
-    ("free", "Free, start now — no account, no API key"),
-    ("portal", "Sign in to Nous Portal — 300+ models + web, image, browser tools"),
     ("own", "Use my own API key or a subscription (ChatGPT, OpenCode Go, …)"),
+    ("free", "Free, start now — no account, no API key"),
+    ("portal", "Sign in to Nous Portal — optional subscription, 300+ models + tools"),
 )
 _POWER_FLOWS = {
     "imported": lambda config: None,
@@ -216,7 +216,7 @@ def _print_first_run_primer(config: dict) -> None:
     print()
 
 
-def _run_first_time_quick_setup(config: dict, hermes_home, is_existing: bool, power: str = "portal"):
+def _run_first_time_quick_setup(config: dict, hermes_home, is_existing: bool, power: str = "own"):
     """First run after one answer to "How do you want to power Hermes?" (*power*, a ``_POWER_ROWS``
     key): set up that model, give everything else its recommended default (terminal runs locally,
     no messaging, no service), then print where to go next."""

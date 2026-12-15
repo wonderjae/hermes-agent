@@ -2,6 +2,14 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { atom } from 'nanostores'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
+const requestModelMenuToggle = vi.hoisted(() => vi.fn<() => boolean>(() => true))
+
+vi.mock('@/app/chat/composer/focus', async () => {
+  const actual = await vi.importActual<typeof import('@/app/chat/composer/focus')>('@/app/chat/composer/focus')
+
+  return { ...actual, requestModelMenuToggle: () => requestModelMenuToggle() }
+})
+
 import { ChatRuntimeBoundary } from '@/app/chat'
 import { PRIMARY_SESSION_VIEW, SessionViewProvider } from '@/app/chat/session-view'
 import { stubThreadEnvironment } from '@/components/assistant-ui/test-utils'
@@ -19,7 +27,10 @@ const portal = `https://portal.nousresearch.com/manage-subscription?org_id=${org
 const sessionId = 'limit-session'
 const prompt = 'Research these competitors and provide a summary.'
 
-beforeEach(stubThreadEnvironment)
+beforeEach(() => {
+  stubThreadEnvironment()
+  requestModelMenuToggle.mockReset().mockReturnValue(true)
+})
 
 afterEach(() => {
   cleanup()
@@ -79,7 +90,7 @@ function mount(resetsAt?: number) {
   return { openExternal, reload, subscription }
 }
 
-it('opens the same portal from the thread and strip without inventing an unknown reset time', async () => {
+it('opens the model menu from the thread and strip without inventing an unknown reset time', async () => {
   const { openExternal } = mount()
   expect(await screen.findByText(copy.body(null))).toBeTruthy()
   expect(screen.getByText(copy.status(null))).toBeTruthy()
@@ -87,15 +98,15 @@ it('opens the same portal from the thread and strip without inventing an unknown
   expect(screen.queryByText(/HTTP 429/)).toBeNull()
   expect(screen.queryByText(/Your request was not processed/)).toBeNull()
 
-  const links = screen.getAllByRole('link', { name: copy.viewPlans })
-  expect(links).toHaveLength(2)
+  const buttons = screen.getAllByRole('button', { name: copy.viewPlans })
+  expect(buttons).toHaveLength(2)
 
-  for (const link of links) {
-    expect(link.getAttribute('href')).toBe(portal)
-    fireEvent.click(link)
+  for (const button of buttons) {
+    fireEvent.click(button)
   }
 
-  expect(openExternal.mock.calls).toEqual([[portal], [portal]])
+  expect(requestModelMenuToggle).toHaveBeenCalledTimes(2)
+  expect(openExternal).not.toHaveBeenCalled()
 })
 
 it('can cancel a scheduled send, and offers the original prompt after upgrade instead of sending twice', async () => {

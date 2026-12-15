@@ -1145,8 +1145,31 @@ def _read_environment_block(address: int) -> dict[str, str]:
     return environ
 
 
+def user_path_may_register(
+    environment_known: bool, console_root: str | os.PathLike | None, root: str | os.PathLike,
+) -> bool:
+    """Whether this home may write the User PATH.
+
+    A console whose environment could not be read is not a fresh install: leave
+    the PATH alone. A known environment with no Hermes command yet is a fresh
+    install and may register. A known command from this same home may refresh
+    its entry. A command from a different home must not be overwritten.
+    """
+    if not environment_known:
+        return False
+    if console_root is None:
+        return True
+    return os.path.normcase(os.path.realpath(console_root)) == os.path.normcase(
+        os.path.realpath(root)
+    )
+
+
 def new_console_hermes_root() -> Path | None:
-    """The Hermes root that a newly opened console resolves, or None when Windows cannot say."""
+    """The Hermes root that a newly opened console resolves, or None when Windows cannot say.
+
+    ``None`` also means a known environment that simply has no ``hermes`` on
+    PATH yet. ``owns_user_path`` tells those apart.
+    """
     from hermes_constants import hermes_root_for_environment
 
     environ = _new_console_environment()
@@ -1161,12 +1184,13 @@ def owns_user_path(root: Path) -> bool:
     HERMES_HOME is stored as a user variable. A process whose own HERMES_HOME,
     LOCALAPPDATA or USERPROFILE override selects a different root (a review
     sandbox, a test home, a suffixed data directory) gets False. So does any
-    root when Windows cannot report the console environment.
+    root when Windows cannot report the console environment. A known
+    environment that has no Hermes command yet may register: that is a fresh
+    install, not an unknown one.
     """
     console_root = new_console_hermes_root()
-    if console_root is not None and (
-        os.path.normcase(os.path.realpath(root)) == os.path.normcase(os.path.realpath(console_root))
-    ):
+    known = True if console_root is not None else _new_console_environment() is not None
+    if user_path_may_register(known, console_root, root):
         return True
     import logging
 

@@ -42,9 +42,9 @@ export const frNotices = {
     title: 'Vous avez épuisé votre quota gratuit',
     body: time =>
       (time ? `Votre quota gratuit sera renouvelé à ${time}. ` : '') +
-      'À partir de 20 $ US par mois, les forfaits incluent un quota utilisable avec tous les modèles et donnent accès à Hermes dans le cloud, qui continue de travailler même lorsque votre ordinateur est éteint.',
+      'La limite du serveur Nous gratuit est inchangée. Continuez avec votre propre clé API ou un modèle local.',
     status: time => (time ? `Quota gratuit épuisé · Renouvellement à ${time}` : 'Quota gratuit épuisé'),
-    viewPlans: 'Voir les forfaits',
+    viewPlans: 'Utiliser mon modèle',
     sendWhenResets: 'Envoyer au renouvellement du quota',
     sendsAt: time => `Envoi prévu à ${time}`,
     welcomeBack: 'Vous revoilà ! Souhaitez-vous que j’envoie votre message précédent ?',

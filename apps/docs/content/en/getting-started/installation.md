@@ -175,14 +175,14 @@ hermes config get     # Inspect individual config values
 hermes setup          # Or run the full setup wizard to configure everything at once
 ```
 
-:::tip[Fastest path: Nous Portal]
-One subscription covers 300+ models plus the [Tool Gateway](../user-guide/features/tool-gateway.mdx) (web search, image generation, TTS, cloud browser). Skip the per-tool key juggling:
+:::tip[Use your own provider]
+Pick a model with your own API key, or a local model:
 
 ```bash
-hermes setup --portal
+hermes model
 ```
 
-That logs you in, sets Nous as your provider, and turns on the Tool Gateway in one command.
+`hermes setup --portal` remains available if you already subscribe to Nous Portal and want the [Tool Gateway](../user-guide/features/tool-gateway.mdx).
 :::
 
 :::tip[Already running Hermes on another machine?]
