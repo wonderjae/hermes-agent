@@ -13,7 +13,7 @@ export const zhErrorCard: Pick<ThreadCopy, keyof DataPolicyErrorCopy> & {
   errorChooseCompressionModel: '选择压缩模型',
   errorDataPolicyFreeModel: {
     title: '免费模型无法读取此聊天',
-    body: '此聊天包含来自已连接应用的结果，而免费模型可能会用你的数据进行训练。升级套餐后即可使用不训练的模型，或新建一个不含该结果的聊天。'
+    body: '此聊天包含来自已连接应用的结果，而免费模型可能会用你的数据进行训练。请改用你自己的密钥所对应的模型，或新建一个不含该结果的聊天。'
   },
   errorLayers: {
     auth: '认证错误',

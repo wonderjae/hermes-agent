@@ -12,7 +12,7 @@ export const enErrorCard: Pick<ThreadCopy, ErrorCardCopyKey> = {
   errorChooseCompressionModel: 'Choose compression model',
   errorDataPolicyFreeModel: {
     title: "Free models can't read this chat",
-    body: "This chat holds a result from a connected app, and free models may train on your data. Upgrade to use a model that doesn't, or start a new chat without that result."
+    body: "This chat holds a result from a connected app, and free models may train on your data. Choose a model that uses your own key, or start a new chat without that result."
   },
   errorLayers: {
     auth: 'Sign-in problem',

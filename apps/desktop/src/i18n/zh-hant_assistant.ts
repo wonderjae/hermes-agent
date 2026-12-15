@@ -293,7 +293,7 @@ export const zhHantAssistant = {
       errorChooseCompressionModel: '選擇壓縮模型',
       errorDataPolicyFreeModel: {
         title: '免費模型無法讀取此聊天',
-        body: '此聊天包含來自已連接應用程式的結果，而免費模型可能會用你的資料進行訓練。升級方案後即可使用不訓練的模型，或開始一個不含該結果的新聊天。'
+        body: '此聊天包含來自已連接應用程式的結果，而免費模型可能會用你的資料進行訓練。請改用你自己的金鑰所對應的模型，或開始一個不含該結果的新聊天。'
       },
       errorConnectProvider: '使用其他服務商',
       errorSignInAgain: provider => `重新登入 ${provider}`,

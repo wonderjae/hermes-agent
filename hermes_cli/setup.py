@@ -580,6 +580,7 @@ def _record_send_consent_change(*, enabled: bool) -> None:
 # Extracted sections, re-exported so callers and test patches keep resolving through
 # hermes_cli.setup. They import this module lazily inside bodies, so this is cycle-free.
 
+from hermes_cli.setup_grok import setup_grok
 from hermes_cli.setup_tts import setup_tts
 from hermes_cli.setup_terminal import setup_terminal_backend
 from hermes_cli.setup_platforms import setup_gateway
@@ -593,6 +594,7 @@ from hermes_cli.setup_quick import _run_portal_one_shot, _run_quick_setup
 
 SETUP_SECTIONS = [
     ("model", "Model & Provider", setup_model_provider),
+    ("grok", "Grok Build CLI", setup_grok),
     ("tts", "Text-to-Speech", setup_tts),
     ("terminal", "Terminal Backend", setup_terminal_backend),
     ("gateway", "Messaging Platforms (Gateway)", setup_gateway),
@@ -728,7 +730,7 @@ def _run_setup_wizard_impl(args):
         print_success("You already have Hermes configured.")
         _info("Running the full wizard — each prompt shows your current value.",
               "Press Enter to keep it, or type a new value to change it.", "",
-              "Tip: jump straight to a section with 'hermes setup model|terminal|",
+              "Tip: jump straight to a section with 'hermes setup model|grok|terminal|",
               "     gateway|tools|agent', or fill only missing items with --quick.")
     else:
         # First-time setup (--reconfigure / --quick are meaningless here; fall through)
@@ -766,12 +768,37 @@ def _run_setup_wizard_impl(args):
     _record_setup_completed(config)
 
 
+def _publish_windows_command() -> None:
+    """Put the hermes command on the User PATH after setup on Windows.
+
+    A fresh console has no hermes yet, so registration is allowed. An existing
+    terminal keeps the PATH it started with until it is opened again.
+    """
+    if sys.platform != "win32":
+        return
+    from hermes_cli._launchers import expose_cli
+
+    result = expose_cli()
+    if not result.get("ok"):
+        print_warning(f"Could not publish the hermes command: {result.get('error', result)}")
+        return
+    if result.get("path") == "added":
+        print_info("Added Hermes to your user PATH. Open a new terminal if this one was already open.")
+    elif result.get("skipped"):
+        print_info(
+            "Hermes command was not added to the user PATH "
+            f"({result['skipped']}). Open a new terminal after install.ps1, "
+            "or run activate.cmd inside a zip checkout."
+        )
+
+
 def _record_setup_completed(config: dict) -> None:
     """Count a wizard run that finished. Every setup flow ends here, so the one-time
     shared-metrics offer runs first: a user who opts in now is counted; the API checks enablement."""
     from hermes_cli.observability.shared_metrics_consent import offer_consent_if_undecided
 
     offer_consent_if_undecided(config)
+    _publish_windows_command()
     from hermes_cli.observability.shared_metrics_events import record_setup_completed
     model = config.get("model")
     record_setup_completed(surface="cli", provider=model.get("provider") if isinstance(model, dict) else None)

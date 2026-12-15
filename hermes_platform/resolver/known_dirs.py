@@ -75,6 +75,22 @@ def mac_privacy_protected_dirs() -> tuple[str, ...]:
     return ("~/Documents", "~/Desktop", "~/Downloads", "~/Library/Mobile Documents")  # windows-footgun: ok — macOS only
 
 
+def grok_build_dirs() -> tuple[str, ...]:
+    """Directories Grok Build (formerly the Cursor CLI) uses when it is not on PATH.
+
+    The current binary is ``grok`` under ``~/.grok/bin``. Older installs still
+    name it ``cursor-agent`` and may live next to a Cursor install.
+    """
+    if _WIN:
+        return (
+            "%USERPROFILE%/.grok/bin",
+            "%USERPROFILE%/.cursor/bin",
+            "%LOCALAPPDATA%/cursor-agent",
+            "%USERPROFILE%/.local/bin",
+        )
+    return ("~/.grok/bin", "~/.cursor/bin", "~/.local/bin")
+
+
 def windows_user_program_dirs() -> tuple[str, ...]:
     if not _WIN:
         return ()

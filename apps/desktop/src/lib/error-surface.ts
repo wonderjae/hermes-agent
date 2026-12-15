@@ -629,7 +629,7 @@ export function errorCardActions(surface: ErrorSurface | null | undefined): Erro
   }
 
   if (surface.code === 'data_policy_denied' && surface.freeModel) {
-    return { primary: 'upgrade_plan', secondary: 'start_new_session' }
+    return { primary: 'choose_model', secondary: 'start_new_session' }
   }
 
   if (byCode) {

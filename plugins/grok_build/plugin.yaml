@@ -1,0 +1,4 @@
+name: grok-build
+version: 1.0.0
+description: "Delegate coding tasks to the Grok Build CLI (grok, formerly cursor-agent)."
+author: "Antonio (wonderjae)"

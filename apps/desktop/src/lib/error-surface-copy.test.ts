@@ -78,7 +78,7 @@ it('sends a data-policy refusal to another model, or to an upgrade when every fr
   const thread = TRANSLATIONS.en.assistant.thread
 
   expect(errorCardActions(paid)).toEqual({ primary: 'choose_model', secondary: 'start_new_session' })
-  expect(errorCardActions(free)).toEqual({ primary: 'upgrade_plan', secondary: 'start_new_session' })
+  expect(errorCardActions(free)).toEqual({ primary: 'choose_model', secondary: 'start_new_session' })
   expect(errorCardText(thread, paid).body).toContain('kimi-k3 on nous may train on your data')
   expect(errorCardText(thread, free).title).toBe("Free models can't read this chat")
 })

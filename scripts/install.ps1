@@ -1483,10 +1483,29 @@ function Stage-Products {
 }
 
 function Set-LauncherUserPath([string]$binDir) {
+    $wanted = $binDir.TrimEnd('\')
     $userPath = [Environment]::GetEnvironmentVariable("Path", "User")
-    if ($userPath -notlike "*$binDir*") {
-        [Environment]::SetEnvironmentVariable("Path", "$binDir;$userPath", "User")
-        Write-Ok "added $binDir to your user PATH (new shells pick it up)"
+    $already = $false
+    if ($userPath) {
+        foreach ($entry in ($userPath -split ';')) {
+            if ($entry.TrimEnd('\').Equals($wanted, [System.StringComparison]::OrdinalIgnoreCase)) {
+                $already = $true
+                break
+            }
+        }
+    }
+    if (-not $already) {
+        $merged = if ($userPath) { "$binDir;$userPath" } else { $binDir }
+        [Environment]::SetEnvironmentVariable("Path", $merged, "User")
+        if (-not ("Hermes.Win32.Native" -as [type])) {
+            Add-Type -Namespace Hermes.Win32 -Name Native -MemberDefinition @'
+[System.Runtime.InteropServices.DllImport("user32.dll", SetLastError=true, CharSet=System.Runtime.InteropServices.CharSet.Auto)]
+public static extern System.IntPtr SendMessageTimeout(System.IntPtr hWnd, int Msg, System.IntPtr wParam, string lParam, int fuFlags, int uTimeout, out System.IntPtr lpdwResult);
+'@
+        }
+        $broadcast = [IntPtr]::Zero
+        [void][Hermes.Win32.Native]::SendMessageTimeout([IntPtr]0xffff, 0x1A, [IntPtr]::Zero, "Environment", 2, 5000, [ref]$broadcast)
+        Write-Ok "added $binDir to your user PATH. Open a new terminal if this one was already open."
     }
     # The registry write only reaches shells started later. $env:Path is
     # process-wide, so prepending it here makes `hermes` resolve in the

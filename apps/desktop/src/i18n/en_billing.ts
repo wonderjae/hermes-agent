@@ -6,9 +6,9 @@ export const enBilling: BillingTranslations = {
     title: "You've reached the free limit",
     body: time =>
       (time ? `Your free usage resets at ${time}. ` : '') +
-      'Plans start at $20/month with included usage on any model and Hermes in the cloud that keeps working when your computer is off.',
+      'The Nous server limit is unchanged. Continue with your own API key or a local model.',
     status: time => (time ? `Free limit reached · Resets at ${time}` : 'Free limit reached'),
-    viewPlans: 'View plans',
+    viewPlans: 'Use your own model',
     sendWhenResets: 'Send when it resets',
     sendsAt: time => `Sends at ${time}`,
     welcomeBack: 'Welcome back! Would you like me to send your previous prompt?',

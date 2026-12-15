@@ -41,9 +41,9 @@ export const jaNotices = {
     title: '無料枠を使い切りました',
     body: time =>
       (time ? `無料枠は${time}にリセットされます。` : '') +
-      '月額20米ドルからのプランには、どのモデルでも使える利用枠と、クラウドで動く Hermes が含まれます。パソコンの電源を切っても Hermes は作業を続けます。',
+      'Nous サーバーの無料枠そのものは変わりません。自分の API キーかローカルモデルで続けてください。',
     status: time => (time ? `無料枠の上限に到達 · ${time}にリセット` : '無料枠の上限に到達'),
-    viewPlans: 'プランを見る',
+    viewPlans: '自分のモデルを使う',
     sendWhenResets: 'リセット時に送信',
     sendsAt: time => `${time}に送信予定`,
     welcomeBack: 'おかえりなさい。先ほどのメッセージを送信しますか？',

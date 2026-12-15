@@ -96,10 +96,17 @@ function global:_hermesWorktreeHere {
     $top = $null
     try { $top = & git rev-parse --show-toplevel 2>$null } catch { $top = $null }
     $global:LASTEXITCODE = $saved
-    if (-not $top) { return $false }
-    $here = [System.IO.Path]::GetFullPath($top).TrimEnd('\')
     $root = [System.IO.Path]::GetFullPath($global:_hermesWorktree).TrimEnd('\')
-    return $here.Equals($root, [System.StringComparison]::OrdinalIgnoreCase)
+    if ($top) {
+        $here = [System.IO.Path]::GetFullPath($top).TrimEnd('\')
+        if ($here.Equals($root, [System.StringComparison]::OrdinalIgnoreCase)) { return $true }
+    }
+    # A zip of the source has no .git, and a checkout nested in another repo
+    # reports that parent. Stay active while the shell is inside this tree.
+    $cwd = [System.IO.Path]::GetFullPath((Get-Location).Path).TrimEnd('\')
+    if ($cwd.Equals($root, [System.StringComparison]::OrdinalIgnoreCase)) { return $true }
+    $prefix = $root + [System.IO.Path]::DirectorySeparatorChar
+    return $cwd.StartsWith($prefix, [System.StringComparison]::OrdinalIgnoreCase)
 }
 
 function global:hermes {

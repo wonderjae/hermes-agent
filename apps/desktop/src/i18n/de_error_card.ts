@@ -10,7 +10,7 @@ export const deErrorCard: Pick<ThreadCopy, 'errorLayerBodies' | 'errorLayers' | 
   errorChooseCompressionModel: 'Komprimierungsmodell wählen',
   errorDataPolicyFreeModel: {
     title: 'Kostenlose Modelle können diesen Chat nicht lesen',
-    body: 'Dieser Chat enthält ein Ergebnis aus einer verbundenen App, und kostenlose Modelle trainieren möglicherweise mit Ihren Daten. Upgraden Sie Ihren Tarif, um ein Modell zu nutzen, das das nicht tut, oder starten Sie einen neuen Chat ohne dieses Ergebnis.'
+    body: 'Dieser Chat enthält ein Ergebnis aus einer verbundenen App, und kostenlose Modelle trainieren möglicherweise mit Ihren Daten. Wählen Sie ein Modell mit Ihrem eigenen Schlüssel, oder starten Sie einen neuen Chat ohne dieses Ergebnis.'
   },
   errorLayers: {
     auth: 'Problem bei der Anmeldung',

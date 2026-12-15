@@ -42,9 +42,9 @@ export const deNotices = {
     title: 'Ihr kostenloses Kontingent ist aufgebraucht',
     body: time =>
       (time ? `Ihr kostenloses Kontingent wird um ${time} zurückgesetzt. ` : '') +
-      'Tarife ab 20 US-Dollar im Monat enthalten ein Kontingent für alle Modelle. Hermes arbeitet in der Cloud weiter, auch wenn Ihr Computer ausgeschaltet ist.',
+      'Das Limit des kostenlosen Nous-Servers bleibt. Weiter mit Ihrem eigenen API-Schlüssel oder einem lokalen Modell.',
     status: time => (time ? `Gratis-Kontingent aufgebraucht · Zurücksetzung um ${time}` : 'Gratis-Kontingent aufgebraucht'),
-    viewPlans: 'Tarife ansehen',
+    viewPlans: 'Eigenes Modell',
     sendWhenResets: 'Nach dem Zurücksetzen senden',
     sendsAt: time => `Wird um ${time} gesendet`,
     welcomeBack: 'Willkommen zurück! Soll ich Ihre vorherige Nachricht senden?',
