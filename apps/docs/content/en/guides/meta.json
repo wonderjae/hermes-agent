@@ -29,6 +29,7 @@
     "google-vertex",
     "azure-foundry",
     "xai-grok-oauth",
+    "grok-build-provider",
     "oauth-over-ssh",
     "microsoft-graph-app-registration",
     "operate-teams-meeting-pipeline"

@@ -14,13 +14,15 @@ def grok_setup_lines(executable: str | None) -> list[str]:
         found = [f"Found {executable}"]
     else:
         found = [
-            "Grok Build CLI not found (looked for grok, then cursor-agent).",
+            "Grok Build CLI not found (looked for grok, then cursor-agent, then agent in the install directory).",
             "Install it and open a new terminal.",
             "Windows: the binary is usually %USERPROFILE%\\.grok\\bin\\grok.exe.",
             "Sign in with: grok login",
             "Check with: grok whoami",
         ]
     return found + [
+        "Selecting Grok Build (Cursor) in the model list drives the chat with this CLI.",
+        "Grok uses its own tools; Hermes memory, skills, and tools are not applied.",
         "Use the grok_delegate tool (skill grok-build) to hand it a coding task.",
         "Default permission mode is dontAsk, which does not auto-approve.",
         "acceptEdits runs only after you approve that task.",

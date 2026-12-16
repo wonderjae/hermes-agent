@@ -53,25 +53,43 @@ def external_process_command_and_path(profile) -> tuple[str, Optional[str]]:
     A ``process_command_env_vars`` override is executable authority while it resolves. Once its
     target is gone — the CLI moved between installs (mise -> a distro dispatcher, brew -> system) —
     the provider must keep launching the profile's ``process_command`` instead of failing every turn
-    (#164760). The stale pair is warned about once per process.
+    (#164760). The stale pair is warned about once per process. When both lookups miss, the
+    profile's ``resolve_process_binary`` may still name an install-directory binary.
     """
     command = external_process_command(profile)
     resolved = resolve_external_process_command(command)
     if resolved:
         return command, resolved
     default = str(getattr(profile, "process_command", "") or "")
-    if not default or default == command:
-        return command, None
-    fallback = resolve_external_process_command(default)
-    if not fallback:
-        return command, None
-    name = str(getattr(profile, "name", "") or "")
-    if (name, command) not in _stale_override_warned:
-        _stale_override_warned.add((name, command))
-        logger.warning(
-            "External-process provider %r: the configured command %r does not resolve; "
-            "falling back to %r (%s)", name, command, default, fallback)
-    return default, fallback
+    if default and default != command:
+        fallback = resolve_external_process_command(default)
+        if fallback:
+            name = str(getattr(profile, "name", "") or "")
+            if (name, command) not in _stale_override_warned:
+                _stale_override_warned.add((name, command))
+                logger.warning(
+                    "External-process provider %r: the configured command %r does not resolve; "
+                    "falling back to %r (%s)", name, command, default, fallback)
+            return default, fallback
+    hooked = _profile_process_binary(profile)
+    if hooked:
+        return os.path.basename(hooked), hooked
+    return command, None
+
+
+def _profile_process_binary(profile) -> Optional[str]:
+    """A profile's own install-directory lookup, after the generic PATH lookup misses."""
+    hook = getattr(profile, "resolve_process_binary", None)
+    if not callable(hook):
+        return None
+    try:
+        found = hook()
+    except Exception:  # health: allow BLE001 -- a provider hook must not take down credential status
+        logger.debug("resolve_process_binary failed for %s", getattr(profile, "name", ""), exc_info=True)
+        return None
+    if not isinstance(found, str) or not found.strip():
+        return None
+    return os.path.normpath(found.strip())
 
 
 def missing_command_message(profile, provider_id: str) -> str:

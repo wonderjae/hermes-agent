@@ -1,0 +1,5 @@
+name: grok-build-provider
+kind: model-provider
+version: 1.0.0
+description: "Grok Build (Cursor) — drive a chat with the local grok CLI."
+author: "Antonio (wonderjae)"
