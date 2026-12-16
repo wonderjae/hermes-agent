@@ -34,6 +34,18 @@ jobs:
         shell: pwsh
         run: pnpm install --frozen-lockfile
 
+      # Electron 42+ does not download its binary during pnpm install. `pack`
+      # calls prepareElectronRuntime with install disabled, so the binary has
+      # to be unpacked first or the build stops with "Electron binary is missing".
+      # extract-zip's Windows binding needs VCRUNTIME140.dll beside it.
+      - name: Prepare the locked Electron binary
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dll = Join-Path $env:SystemRoot 'System32\vcruntime140.dll'
+          if (Test-Path -LiteralPath $dll) { $env:HERMES_VC_RUNTIME = $dll }
+          node scripts/build/electron-runtime.mjs --source .
+
       - name: Build an unsigned directory package
         shell: pwsh
         env:
@@ -57,7 +69,11 @@ jobs:
           if (Test-Path $zip) { Remove-Item -LiteralPath $zip -Force }
           tar -a -c -f $zip -C $unpacked.FullName .
           if (-not (Test-Path $zip)) { throw "zip was not written: $zip" }
+          $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $zip).Hash.ToLowerInvariant()
+          $checksum = Join-Path $env:RUNNER_TEMP "$name.sha256"
+          [System.IO.File]::WriteAllText($checksum, "$hash  $name`n")
           "zip=$zip" >> $env:GITHUB_OUTPUT
+          "checksum=$checksum" >> $env:GITHUB_OUTPUT
           "tag=desktop-$version-$sha" >> $env:GITHUB_OUTPUT
           "version=$version" >> $env:GITHUB_OUTPUT
           "sha=$sha" >> $env:GITHUB_OUTPUT
@@ -67,6 +83,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           ZIP: ${{ steps.bundle.outputs.zip }}
+          CHECKSUM: ${{ steps.bundle.outputs.checksum }}
           TAG: ${{ steps.bundle.outputs.tag }}
           VERSION: ${{ steps.bundle.outputs.version }}
           SHA: ${{ steps.bundle.outputs.sha }}
@@ -78,9 +95,10 @@ jobs:
             "" \
             "Unzip and run Hermes.exe. This build is not code-signed." \
             "" \
-            "scripts/windows/update-hermes.ps1 downloads this asset into" \
-            "%LOCALAPPDATA%\\hermes\\hermes-agent\\apps\\desktop\\release\\win-unpacked" \
-            "after renaming any folder already there. It does not delete Hermes config or data." \
+            "The .sha256 asset is the SHA-256 of the zip (sha256sum format)." \
+            "scripts/windows/update-hermes.ps1 checks that hash before it replaces" \
+            "%LOCALAPPDATA%\\hermes\\hermes-agent\\apps\\desktop\\release\\win-unpacked." \
+            "An existing folder is renamed first. The script does not delete Hermes config or data." \
             > "$notes"
           # A re-run of this commit replaces only this tag. Other releases stay.
           gh release delete "$TAG" --yes --cleanup-tag || true
@@ -90,7 +108,7 @@ jobs:
           else
             latest=(--latest=false)
           fi
-          gh release create "$TAG" "$ZIP" \
+          gh release create "$TAG" "$ZIP" "$CHECKSUM" \
             --title "Hermes desktop ${VERSION} (${SHA})" \
             --notes-file "$notes" \
             "${latest[@]}"
