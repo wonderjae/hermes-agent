@@ -794,6 +794,14 @@ class ProviderProfile:
         CLI's install command (pure, no subprocess); None = the generic "Install it" sentence."""
         return None
 
+    def resolve_process_binary(self) -> str | None:
+        """Absolute path of this provider's CLI when PATH and ``user_local_bin`` miss it.
+
+        Known install directories and fallback binary names belong on the profile.
+        ``None`` keeps the generic miss. Must not start the CLI.
+        """
+        return None
+
     def login_env(self) -> dict[str, str]:
         """External-process providers: env assignments the CLI's own sign-in needs for THIS profile's login
         (e.g. its config directory), shown before the binary in sign-in hints. Pure, no subprocess."""

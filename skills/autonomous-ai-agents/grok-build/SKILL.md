@@ -17,7 +17,7 @@ Hands one coding task to the local Grok Build CLI and reads the text and git dif
 
 ## When to Use
 
-Use it when the user wants Grok Build (the `grok` binary, formerly `cursor-agent`) to edit a project, and a checkout path is known. Skip it for a chat that should stay inside Hermes tools.
+Use it when the user wants Grok Build (the `grok` binary, formerly `cursor-agent`) to edit a project, and a checkout path is known. Selecting the Grok Build (Cursor) provider drives the chat through the CLI instead; Grok uses its own tools, so Hermes memory, skills, and tools are not applied there. Skip the delegate tool for a chat that should stay inside Hermes tools.
 
 ## Prerequisites
 
@@ -62,7 +62,7 @@ Default permission mode is dontAsk. That mode does not auto-approve. It denies a
 - `acceptEdits` can still prompt for a shell command and then hang, because nothing is attached to answer. Prefer dontAsk unless the user agreed to edits.
 - Passing always-approve together with dontAsk is a known denial on some Grok builds. The tool never combines them.
 - `grok whoami` is not in every CLI reference. If the binary rejects it, use `hermes grok status` and `grok login`.
-- The CLI is an agent with its own tools. It is not an OpenAI-compatible chat endpoint, so Hermes does not route its main model through it.
+- The CLI is an agent with its own tools. It is not an OpenAI-compatible chat endpoint. `grok_delegate` does not replace the Hermes model. Selecting the Grok Build (Cursor) provider does drive that chat through the CLI, and Hermes memory, skills, and tools are not applied there.
 - A plugin tool is absent until the next session. `hermes grok` works immediately.
 
 ## Verification

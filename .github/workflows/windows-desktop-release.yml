@@ -1,0 +1,96 @@
+# Unsigned portable Windows build of apps/desktop, published as a GitHub Release.
+# Upstream's signed MSIX pipeline needs Azure and R2; this fork does not.
+# Triggers on main and workflow_dispatch only — pull requests do not publish.
+
+name: Windows desktop release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: windows-desktop-release-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  package:
+    name: Package win-unpacked
+    runs-on: windows-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up the locked Node toolchain
+        uses: ./.github/actions/setup-pm
+        with:
+          toolchain: node
+
+      - name: Install workspace dependencies
+        shell: pwsh
+        run: pnpm install --frozen-lockfile
+
+      - name: Build an unsigned directory package
+        shell: pwsh
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: pnpm --dir apps/desktop run pack
+
+      - name: Zip win-unpacked
+        id: bundle
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = (Get-Content apps/desktop/package.json -Raw | ConvertFrom-Json).version
+          if (-not $version) { throw 'apps/desktop/package.json has no version' }
+          $sha = '${{ github.sha }}'.Substring(0, 7)
+          $dirs = @(Get-ChildItem -Directory apps/desktop/release | Where-Object { $_.Name -like 'win-*unpacked' })
+          if (-not $dirs) { throw 'electron-builder did not write a win-unpacked directory under apps/desktop/release' }
+          $unpacked = $dirs | Where-Object { $_.Name -eq 'win-unpacked' } | Select-Object -First 1
+          if (-not $unpacked) { $unpacked = $dirs[0] }
+          $name = "Hermes-desktop-$version-$sha-win-unpacked.zip"
+          $zip = Join-Path $env:RUNNER_TEMP $name
+          if (Test-Path $zip) { Remove-Item -LiteralPath $zip -Force }
+          tar -a -c -f $zip -C $unpacked.FullName .
+          if (-not (Test-Path $zip)) { throw "zip was not written: $zip" }
+          "zip=$zip" >> $env:GITHUB_OUTPUT
+          "tag=desktop-$version-$sha" >> $env:GITHUB_OUTPUT
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "sha=$sha" >> $env:GITHUB_OUTPUT
+
+      - name: Publish the GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ZIP: ${{ steps.bundle.outputs.zip }}
+          TAG: ${{ steps.bundle.outputs.tag }}
+          VERSION: ${{ steps.bundle.outputs.version }}
+          SHA: ${{ steps.bundle.outputs.sha }}
+        run: |
+          set -euo pipefail
+          notes="$RUNNER_TEMP/hermes-desktop-notes.md"
+          printf '%s\n' \
+            "Unsigned portable Windows build of the Hermes desktop app (version ${VERSION}, ${SHA})." \
+            "" \
+            "Unzip and run Hermes.exe. This build is not code-signed." \
+            "" \
+            "scripts/windows/update-hermes.ps1 downloads this asset into" \
+            "%LOCALAPPDATA%\\hermes\\hermes-agent\\apps\\desktop\\release\\win-unpacked" \
+            "after renaming any folder already there. It does not delete Hermes config or data." \
+            > "$notes"
+          # A re-run of this commit replaces only this tag. Other releases stay.
+          gh release delete "$TAG" --yes --cleanup-tag || true
+          latest=()
+          if [ "$GITHUB_REF" = "refs/heads/main" ]; then
+            latest=(--latest)
+          else
+            latest=(--latest=false)
+          fi
+          gh release create "$TAG" "$ZIP" \
+            --title "Hermes desktop ${VERSION} (${SHA})" \
+            --notes-file "$notes" \
+            "${latest[@]}"

@@ -31,12 +31,13 @@ def status_text(executable: str | None) -> str:
             f"Grok Build CLI: {executable}\n"
             "Sign in with `grok login` (device code: `grok login --device-auth`).\n"
             "Check the login with `grok whoami` when this build provides it.\n"
-            "Delegate from a chat with grok_delegate. Default mode is dontAsk.\n"
+            "Select Grok Build (Cursor) to drive a chat with this CLI. Grok uses its own tools; Hermes memory, skills, and tools are not applied.\n"
+            "Delegate a coding task with grok_delegate. Default mode is dontAsk.\n"
             "acceptEdits runs only after you approve. always-approve stays off\n"
             "unless you explicitly ask for unattended approval."
         )
     return (
-        "Grok Build CLI not found (looked for grok, then cursor-agent).\n"
+        "Grok Build CLI not found (looked for grok, then cursor-agent, then agent in the install directory).\n"
         "Install Grok Build and open a new terminal. On Windows the binary is\n"
         "usually %USERPROFILE%\\.grok\\bin\\grok.exe.\n"
         "Sign in with `grok login`. Check with `grok whoami`.\n"

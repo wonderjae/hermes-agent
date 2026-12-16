@@ -6,7 +6,7 @@ the git resolver's bounded ``xcode-select -p`` (see ``hermes_platform/AGENTS.md`
 
 
 def resolve_grok_build_cli() -> str | None:
-    """Absolute path of ``grok``, or ``cursor-agent`` when only the older name is installed."""
+    """Absolute path of ``grok``, else ``cursor-agent``, else ``agent`` in a Grok or Cursor install directory."""
     from hermes_platform.resolver.grok import resolve_grok_build_cli as _resolve
 
     return _resolve()

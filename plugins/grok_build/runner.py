@@ -1,8 +1,9 @@
 """Headless Grok Build invocation: argv, approval gate, JSON result, and git diff.
 
-The CLI is an agent with its own tools. It is not an OpenAI-compatible chat
-endpoint, so Hermes does not route its main model through it. Callers delegate
-one coding task and read the text plus the diff back.
+The CLI is an agent with its own tools. ``grok_delegate`` hands it one coding
+task and reads the text plus the diff back. The Grok Build (Cursor) provider
+is the separate path that drives a chat through this same CLI; that chat does
+not apply Hermes memory, skills, or tools.
 """
 
 from __future__ import annotations
@@ -13,6 +14,7 @@ import subprocess
 from typing import Any, Callable
 
 PERMISSION_MODES = ("dontAsk", "acceptEdits", "plan")
+_OUTPUT_FORMATS = frozenset({"plain", "json", "streaming-json", "stream-json"})
 _GROK_NAMES = {"grok", "grok.exe"}
 _TEXT_LIMIT = 80_000
 _DIFF_LIMIT = 80_000
@@ -52,6 +54,7 @@ def build_argv(
     model: str | None = None,
     resume: str | None = None,
     max_turns: int | None = None,
+    output_format: str = "json",
 ) -> tuple[list[str], str | None]:
     """Argv for one headless run, or ``([], reason)`` when it must not start.
 
@@ -70,10 +73,11 @@ def build_argv(
         return [], "needs_approval"
 
     grok = _is_grok(executable)
+    fmt = output_format if output_format in _OUTPUT_FORMATS else "json"
     argv = [executable]
     if grok:
         argv.append("--no-auto-update")
-    argv.extend(["-p", prompt, "--output-format", "json"])
+    argv.extend(["-p", prompt, "--output-format", fmt])
     if grok:
         argv.extend(["--cwd", cwd])
         # dontAsk together with --always-approve is a known denial on Grok
@@ -94,6 +98,8 @@ def build_argv(
             argv.append("--force")
         if model:
             argv.extend(["--model", model])
+        if resume:
+            argv.extend(["--resume", resume])
     return argv, None
 
 
