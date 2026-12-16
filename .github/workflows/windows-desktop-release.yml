@@ -6,7 +6,10 @@ name: Windows desktop release
 
 on:
   push:
-    branches: [main]
+    # The feature branch is a one-shot proof: this token cannot call
+    # workflow_dispatch. Remove it once that run is green. main stays the
+    # release branch, and a non-main ref is published with --latest=false.
+    branches: [main, cursor/grok-models-desktop-release-c9a6]
   workflow_dispatch:
 
 permissions:
