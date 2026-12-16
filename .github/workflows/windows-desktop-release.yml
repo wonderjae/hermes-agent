@@ -112,6 +112,7 @@ jobs:
             latest=(--latest=false)
           fi
           gh release create "$TAG" "$ZIP" "$CHECKSUM" \
+            --target "$GITHUB_SHA" \
             --title "Hermes desktop ${VERSION} (${SHA})" \
             --notes-file "$notes" \
             "${latest[@]}"
