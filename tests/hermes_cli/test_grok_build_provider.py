@@ -6,7 +6,8 @@ from hermes_cli.provider_catalog import provider_catalog
 from providers import get_provider_profile
 
 
-def test_cli_and_catalog_list_grok_build_with_the_tools_note():
+def test_cli_and_catalog_list_grok_build_with_the_tools_note(monkeypatch):
+    monkeypatch.setattr("hermes_platform.resolve_grok_build_cli", lambda: None)
     rows = list_available_providers()
     row = next(item for item in rows if item["id"] == "grok-build")
     descriptor = next(item for item in provider_catalog() if item.slug == "grok-build")
@@ -17,9 +18,20 @@ def test_cli_and_catalog_list_grok_build_with_the_tools_note():
     assert descriptor.auth_type == "external_process"
     assert descriptor.tab == "accounts"
     assert "own tools" in descriptor.description
-    assert "own tools" in profile.discover_models()[0]["note"]
-    assert profile.fetch_models() == ["grok"]
+    assert profile.fetch_models() == ["default"]
+    assert profile.discover_models() == [
+        {"id": "default", "label": "default", "note": "CLI default"}
+    ]
     assert profile.account_card["subtitle"] == descriptor.description
+    assert profile.setup_reasoning_efforts("grok-4.7") == (
+        "none",
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max",
+    )
 
 
 def test_install_directory_binary_counts_as_configured(monkeypatch, tmp_path):

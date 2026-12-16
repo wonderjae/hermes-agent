@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import os
 import queue
+import re
 import subprocess
 import tempfile
 import threading
@@ -31,8 +32,25 @@ NOT_LOGGED_IN = (
     "Grok Build is installed but not signed in. Run `grok login` "
     "(device code: `grok login --device-auth`), then check with `grok whoami`."
 )
-_CLI_DEFAULT_MODELS = frozenset({"grok", "cursor-grok", "grok-cli", "grok-build-cli"})
+# ``grok`` and the provider aliases mean "the CLI's own default". The literal
+# ``default`` row from ``grok models`` means the same thing.
+_CLI_DEFAULT_MODELS = frozenset(
+    {"default", "grok", "cursor-grok", "grok-cli", "grok-build-cli"}
+)
 _GROK_NAMES = {"grok", "grok.exe"}
+_EFFORTS = frozenset(
+    {"none", "minimal", "low", "medium", "high", "xhigh", "max"}
+)
+_MODEL_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:+-]*$")
+_DEFAULT_LINE = re.compile(r"^Default model:\s*(\S+)\s*$", re.IGNORECASE)
+_BULLET = re.compile(
+    r"^\s*([-*])\s+(\S+)(?:\s+\((default|current)\))?\s*$"
+)
+_PLAIN_ID = re.compile(
+    r"^([A-Za-z0-9][A-Za-z0-9._:+-]*)(?:\s+\((default|current)\))?\s*$"
+)
+_MODEL_CACHE_TTL = 60.0
+_MODEL_CACHE: dict[tuple[str, int], tuple[float, tuple[str, ...], str | None]] = {}
 _OUT_PHRASES = (
     "not logged in",
     "not signed in",
@@ -69,9 +87,10 @@ def headless_argv(
     *,
     model: str | None = None,
     session_id: str | None = None,
+    effort: str | None = None,
 ) -> list[str]:
     """Argv for one chat turn. Approvals stay on: ``dontAsk``, never ``--always-approve``."""
-    grok = os.path.basename(executable).lower() in _GROK_NAMES
+    grok = _is_grok(executable)
     fmt = "streaming-json" if grok else "stream-json"
     argv = [executable]
     if grok:
@@ -84,9 +103,154 @@ def headless_argv(
     chosen = (model or "").strip()
     if chosen and chosen not in _CLI_DEFAULT_MODELS:
         argv.extend(["--model", chosen])
+    # ``--effort`` is grok's flag (alias of ``--reasoning-effort``). cursor-agent
+    # has no documented equivalent, so a Cursor binary keeps its own default.
+    level = (effort or "").strip().lower()
+    if grok and level in _EFFORTS:
+        argv.extend(["--effort", level])
     if session_id:
         argv.extend(["--resume", session_id])
     return argv
+
+
+def _is_grok(executable: str) -> bool:
+    return os.path.basename(executable).lower() in _GROK_NAMES
+
+
+@dataclass(frozen=True)
+class ModelCatalog:
+    ids: tuple[str, ...]
+    default_id: str | None
+
+
+def parse_models_listing(text: str) -> ModelCatalog:
+    """Parse ``grok models`` text. A one-id-per-line list is the cursor-agent fallback."""
+    ids: list[str] = []
+    seen: set[str] = set()
+    named: str | None = None
+    starred: str | None = None
+    for raw in text.splitlines():
+        header = _DEFAULT_LINE.match(raw.strip())
+        if header and _MODEL_ID.match(header.group(1)):
+            named = header.group(1)
+            continue
+        bullet = _BULLET.match(raw)
+        if bullet is None:
+            continue
+        model_id, mark = bullet.group(2), bullet.group(3)
+        if not _remember(ids, seen, model_id):
+            continue
+        if bullet.group(1) == "*" or mark:
+            starred = model_id
+    if ids:
+        return ModelCatalog(tuple(ids), named or starred)
+    for raw in text.splitlines():
+        plain = _PLAIN_ID.match(raw.strip())
+        if plain is None:
+            continue
+        model_id, mark = plain.group(1), plain.group(2)
+        if not _remember(ids, seen, model_id):
+            continue
+        if mark:
+            starred = model_id
+    return ModelCatalog(tuple(ids), starred)
+
+
+def _remember(ids: list[str], seen: set[str], model_id: str) -> bool:
+    if not _MODEL_ID.match(model_id) or model_id in seen:
+        return False
+    seen.add(model_id)
+    ids.append(model_id)
+    return True
+
+
+def clear_model_cache() -> None:
+    _MODEL_CACHE.clear()
+
+
+def cached_model_catalog(
+    executable: str, *, timeout: float, now: float | None = None
+) -> tuple[tuple[str, ...], str | None]:
+    """Ids from the CLI, cached for a minute. A failed command is ``('default',)``."""
+    key = _cache_key(executable)
+    clock = time.monotonic() if now is None else now
+    hit = _MODEL_CACHE.get(key)
+    if hit is not None and clock - hit[0] < _MODEL_CACHE_TTL:
+        return hit[1], hit[2]
+    catalog = _models_from_cli(executable, timeout)
+    if catalog is None or not catalog.ids:
+        stored = (("default",), "default")
+    else:
+        stored = (catalog.ids, catalog.default_id or "default")
+    _MODEL_CACHE[key] = (clock, stored[0], stored[1])
+    return stored
+
+
+def _cache_key(executable: str) -> tuple[str, int]:
+    path = os.path.normcase(os.path.normpath(executable))
+    try:
+        stamp = os.stat(executable).st_mtime_ns
+    except OSError:
+        stamp = 0
+    return path, stamp
+
+
+def _models_from_cli(executable: str, timeout: float) -> ModelCatalog | None:
+    # grok: ``grok models``. cursor-agent/agent: ``models``, then ``--list-models``.
+    attempts = (("models",),) if _is_grok(executable) else (("models",), ("--list-models",))
+    for args in attempts:
+        catalog = _one_listing(executable, args, timeout)
+        if catalog is None:
+            return None
+        if catalog.ids:
+            return catalog
+    return None
+
+
+def _one_listing(
+    executable: str, args: tuple[str, ...], timeout: float
+) -> ModelCatalog | None:
+    """Parsed stdout, an empty catalog when this flag is unknown, or None on failure."""
+    try:
+        proc = subprocess.run(  # ty: ignore[no-matching-overload]
+            [executable, *args],
+            check=False,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=timeout,
+            stdin=subprocess.DEVNULL,
+            **_windows_kwargs(),
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    catalog = parse_models_listing(proc.stdout or "")
+    if catalog.ids:
+        return catalog
+    blob = f"{proc.stdout}\n{proc.stderr}".lower()
+    if any(phrase in blob for phrase in _UNKNOWN_COMMAND):
+        return ModelCatalog((), None)
+    return None
+
+
+def effort_from_config(reasoning_config: Any) -> str | None:
+    """Hermes ``agent.reasoning_effort`` as a grok ``--effort`` level, or None to omit it."""
+    if not isinstance(reasoning_config, dict):
+        return None
+    if reasoning_config.get("enabled") is False:
+        return "none"
+    level = str(reasoning_config.get("effort") or "").strip().lower()
+    return level if level in _EFFORTS else None
+
+
+def _effort_kw(kwargs: dict[str, Any]) -> str | None:
+    direct = kwargs.get("reasoning_effort")
+    if isinstance(direct, str) and direct.strip():
+        return effort_from_config({"enabled": True, "effort": direct})
+    extra = kwargs.get("extra_body")
+    reasoning = extra.get("reasoning") if isinstance(extra, dict) else None
+    return effort_from_config(reasoning)
 
 
 def probe_login(
@@ -315,6 +479,7 @@ class GrokBuildClient:
             session_id=session_id,
             model=model,
             timeout=_timeout_of(kwargs.get("timeout")),
+            effort=_effort_kw(kwargs),
             allow_retry=True,
         )
         if kwargs.get("stream"):
@@ -364,6 +529,7 @@ class GrokBuildClient:
         session_id: str | None,
         model: str,
         timeout: float,
+        effort: str | None,
         allow_retry: bool,
     ) -> Iterator[Any]:
         emitted = False
@@ -371,7 +537,11 @@ class GrokBuildClient:
         error = None
         found = None
         events = self._events(
-            prompt, session_id=session_id, model=model, timeout=timeout
+            prompt,
+            session_id=session_id,
+            model=model,
+            timeout=timeout,
+            effort=effort,
         )
         try:
             for kind, payload in events:
@@ -402,6 +572,7 @@ class GrokBuildClient:
                 session_id=None,
                 model=model,
                 timeout=timeout,
+                effort=effort,
                 allow_retry=False,
             )
             return
@@ -422,6 +593,7 @@ class GrokBuildClient:
         session_id: str | None,
         model: str,
         timeout: float,
+        effort: str | None,
     ) -> Generator[tuple[str, Any], None, None]:
         executable = self._executable
         sent = prompt
@@ -431,7 +603,12 @@ class GrokBuildClient:
         ):
             sent = sent[-_TEXT_LIMIT:]
         argv = headless_argv(
-            executable, sent, _workspace(), model=model, session_id=session_id
+            executable,
+            sent,
+            _workspace(),
+            model=model,
+            session_id=session_id,
+            effort=effort,
         )
         prompt_file = _swap_prompt_file(argv, prompt, executable)
         proc = self._spawn(argv)
